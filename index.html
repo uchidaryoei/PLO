@@ -928,7 +928,7 @@ $('#jGo').onclick=()=>{saveNick();joinTable($('#jcode').value)};
 function saveNick(){const v=cleanName($('#nick').value);myNick=v;try{localStorage.setItem('plo-nick',v)}catch(e){}}
 (async()=>{try{ROOM=window.claude&&window.claude.use?await window.claude.use('room'):p2pLobby()}catch(e){ROOM=null}
  if(ROOM&&!ROOM.p2p){ROOM.onPeers(()=>renderTables(),()=>{ROOM=null;renderTables()})}renderTables();
- checkHash()})();
+})();
 function checkHash(){const m=location.hash.match(/^#t-([a-z0-9]{4,8})$/);if(m&&MODE==='cpu'){openLobby();setTab('o');$('#jcode').value=m[1];$('#onote').textContent='招待された卓コードを入れました。ニックネームを入れて「コードで参加」を押してください。'}}
 addEventListener('hashchange',checkHash);
 
@@ -1058,7 +1058,7 @@ addEventListener('resize',()=>{if(S.started)render()});
 window.claude?.hot?.snapshot?.(()=>MODE==='cpu'?JSON.parse(JSON.stringify(S)):{});
 const boot=d=>{
  if(d&&d.players&&d.started&&d.players.every(p=>p.id&&p.ctl)&&d.players.length<=9){S=d;ME=S.players.findIndex(p=>p.ctl==='me');const mid=S.players.some(p=>p.tin>0);S.players.forEach(p=>{p.stack+=p.tin||0;p.tin=0;p.bet=0});if(mid){S.hand=Math.max(0,S.hand-1);S.btn=(S.btn-1+S.players.length)%S.players.length;if(S.curBomb){S.bombNext=true;S.stats.bombs--}}$('#tBB').classList.toggle('on',!!S.showBB);render();later(startHand,500);return}
- render();openLobby();
+ render();openLobby();checkHash();
 };
 unitBtn();
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
