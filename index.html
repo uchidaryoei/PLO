@@ -408,13 +408,21 @@ nav button{white-space:nowrap}
 .awb[hidden]{display:none}
 .aw{position:absolute;top:-9px;left:50%;transform:translateX(-50%);font:700 10px/1.5 'Noto Sans JP',sans-serif;font-style:normal;background:#6b739a;color:#fff;padding:0 6px;border-radius:4px;white-space:nowrap}
 .seat.away .plate{opacity:.5;border-style:dashed}
+
+.logp{position:relative}
+.awb{position:static;justify-self:start;order:-1;margin:0 0 6px;min-height:36px;padding:0 12px 0 8px;font-size:13px;box-shadow:none;background:#1f2438;border-color:#3d4566}
+.awb i{width:16px;height:16px}
+.awb:disabled{opacity:.5;cursor:default}
+.awb.on{background:#f5c51818}
+@media(max-height:520px) and (min-width:640px) and (orientation:landscape){.logp{display:grid}.logp .alog,.logp .hs{display:none}}
+.logp{grid-template-rows:auto auto auto minmax(0,1fr)}
 </style>
 </head>
 <body>
 <header><span class="logo">PLO</span><nav><button id="tBB" aria-label="表示単位の切り替え">bb表示</button><button id="tH">履歴</button><button id="tS">収支</button><button id="tChat">チャット<em id="unread" hidden></em></button><button id="tC">設定</button></nav></header>
 <div id="strip"></div>
 <main id="tbl"><div class="felt"></div><div id="seats"></div><div class="mid" id="mid"></div></main>
-<section id="hero"><div class="hin"><div id="clk" class="clk" hidden><i></i><span></span></div><div class="logp"><b id="hn" class="hstr"></b><span id="hs" class="hs"></span><ol id="alog" class="alog"></ol></div><div id="acts"></div><button class="awb" id="awB" type="button" hidden></button><button class="qs" id="qsB" type="button" aria-label="スタンプを送る"></button><div class="qsp" id="qsP" hidden></div></div></section>
+<section id="hero"><div class="hin"><div id="clk" class="clk" hidden><i></i><span></span></div><div class="logp"><button class="awb" id="awB" type="button" hidden></button><b id="hn" class="hstr"></b><span id="hs" class="hs"></span><ol id="alog" class="alog"></ol></div><div id="acts"></div><button class="qs" id="qsB" type="button" aria-label="スタンプを送る"></button><div class="qsp" id="qsP" hidden></div></div></section>
 <div id="cut"></div>
 <aside class="dr" id="dr"><div class="dhd"><b id="dt"></b><button class="sz" id="dx">閉じる</button></div><div id="db"></div></aside>
 <aside class="dr" id="cdr" aria-label="チャット"><div class="dhd"><b>チャット</b><button class="sz" id="cx">閉じる</button></div>
@@ -436,7 +444,7 @@ nav button{white-space:nowrap}
 <label>人数（最大）<select id="sN"><option value="2">2（ヘッズアップ）</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option selected>9</option></select></label>
 <label>ブラインド<select id="sBl"><option value="1-2" selected>1 / 2</option><option value="2-5">2 / 5</option><option value="5-10">5 / 10</option></select></label>
 <label>初期スタック<select id="sStk"><option value="50">50BB</option><option value="100" selected>100BB</option><option value="200">200BB</option></select></label>
-<label>ボムポットのアンテ<select id="sAnte"><option value="1">1BB</option><option value="2" selected>2BB</option><option value="3">3BB</option><option value="5">5BB</option></select></label>
+
 <label class="ck"><input type="checkbox" id="sSu" checked>スタンドアップゲーム</label>
 <label>スタンドアップの罰金（1人あたり）<select id="sPen"><option value="5">5BB</option><option value="10" selected>10BB</option><option value="20">20BB</option></select></label>
 <label id="spdL">進行スピード<select id="sSpd"><option value="1" selected>ふつう</option><option value="0.55">はやい</option></select></label>
@@ -446,7 +454,7 @@ nav button{white-space:nowrap}
 <li>持ち時間は1手30秒。時間切れになるとチェック（チェックできない場面ではフォールド）になります。</li>
 <li>手札は4枚。役は必ず「手札から2枚＋ボードから3枚」で作ります。</li>
 <li>ベットとレイズの上限はポットサイズ（ポットリミット）。「ポット」ボタンが最大額です。</li>
-<li>全員がフォールドしてBBが無条件で勝つ「ウォーク」が起きると、次のハンドはボムポット。全員がアンテを出し、プリフロップを飛ばしてフロップを2つ配ります。ポットはボード1とボード2で半分ずつ分けます。</li>
+
 <li>スタンドアップゲーム（3人以上）：ポットを獲得した人はスタンド。最後まで着席していた1人が、他の全員に罰金を支払います。</li>
 <li>オンライン：卓を作るとコードが出ます。同じページを開いている人がコードか一覧から参加できます。途中参加はハンドの区切りで着席します。</li>
 </ul>
@@ -565,7 +573,7 @@ function startHand(){
  if(MODE==='cpu'&&!P[ME].out&&P[ME].stack<=0){H=null;render();$('#rebuy').classList.add('on');return}
  for(const p of P)if(p.stack<=0){p.stack=c.stk*bb;ledBuy(p,c.stk*bb);if(p.ctl==='me')S.stats.rebuys++}
  S.hand++;S.btn=nx(S.btn,j=>!P[j].out);const NA=P.filter(p=>!p.out).length;
- const bomb=S.bombNext;S.bombNext=false;S.curBomb=bomb;
+ const bomb=false;S.bombNext=false;S.curBomb=false;
  H={deck:shuf([...Array(52).keys()]),boards:bomb?[[],[]]:[[]],bomb,street:0,curBet:0,lastRaise:bb,need:new Set(),acted:new Set(),lock:new Set(),turn:-1,seq:0,log:[],vp:false,pr:false,start:P.map(p=>p.stack),done:false,res:'',sut:'',bbI:-1,wb:[],ec:null,alog:[{h:bomb?'BOMB POT':'PREFLOP'}],npr:0};
  P.forEach(p=>Object.assign(p,{cards:[],bet:0,tin:0,folded:false,allin:false,lab:'',show:false,win:false,hn:null}));
  P.forEach(p=>{if(p.out){p.folded=true;p.lab='離席'}});
@@ -668,7 +676,7 @@ function winFold(){
  const P=S.players,w=P.findIndex(inHand),amt=pot(),aw=P.map(()=>0);aw[w]=amt;
  const walk=!H.bomb&&H.street===0&&w===H.bbI&&H.curBet===S.cfg.bb;
  H.res=`${P[w].name} が ${F(amt)} を獲得${walk?'（ウォーク）':''}`;
- if(walk){S.bombNext=true;S.stats.walks++;L('ウォーク成立 → 次のハンドはボムポット');cut('WALK','次のハンドはボムポット！','bomb')}
+ if(walk)S.stats.walks++;
  finish(aw);
 }
 function showdown(){
@@ -718,7 +726,7 @@ function finish(aw){
  if(sut)L(sut);H.sut=sut;
  if(ME>=0){
   const net=P[ME].stack-H.start[ME],st=S.stats;
-  st.hands++;st.net+=net;st.series.push(Math.round(st.net/bb*10)/10);const hsd=H.sd&&!P[ME].folded;st.sdn=(st.sdn||0)+(hsd?net:0);st.nsdn=(st.nsdn||0)+(hsd?0:net);(st.sd=st.sd||[0]).push(Math.round(st.sdn/bb*10)/10);(st.nsd=st.nsd||[0]).push(Math.round(st.nsdn/bb*10)/10);if(H.tbo){st.tbo=(st.tbo||0)+1;if(H.tb)st.tb=(st.tb||0)+1}if(st.series.length>2000){st.series.shift();st.sd.shift();st.nsd.shift()}
+  st.hands++;st.net+=net;st.series.push(Math.round(st.net/bb*10)/10);const hsd=H.sd&&!P[ME].folded;if(hsd)st.sdh=(st.sdh||0)+1;st.sdn=(st.sdn||0)+(hsd?net:0);st.nsdn=(st.nsdn||0)+(hsd?0:net);(st.sd=st.sd||[0]).push(Math.round(st.sdn/bb*10)/10);(st.nsd=st.nsd||[0]).push(Math.round(st.nsdn/bb*10)/10);if(H.tbo){st.tbo=(st.tbo||0)+1;if(H.tb)st.tb=(st.tb||0)+1}if(st.series.length>2000){st.series.shift();st.sd.shift();st.nsd.shift()}
   if(!H.bomb){st.nb++;if(H.vp)st.vp++;if(H.pr)st.pr++}
   S.hist.unshift({no:S.hand,bomb:H.bomb,cards:P[ME].cards.slice(),boards:H.boards.map(b=>b.slice()),log:H.log.slice(),net,res:H.res+(sut?'　'+sut:'')});
   if(S.hist.length>100)S.hist.length=100;
@@ -793,7 +801,7 @@ function roster(){
 const cmp=o=>{for(const k in o)if(o[k]===0||o[k]===''||o[k]===false||o[k]==null)delete o[k];return o};
 function pub(){
  if(MODE!=='host'||!NR)return;const P=S.players,c=S.cfg;
- const st={cfg:{sb:c.sb,bb:c.bb,ante:c.ante,su:c.su?1:0,pen:c.pen,n:c.n},hand:S.hand,btn:S.btn,bn:S.bombNext?1:0,sr:S.su.round,code:CODE,
+ const st={cfg:{sb:c.sb,bb:c.bb,ante:c.ante,su:c.su?1:0,pen:c.pen,n:c.n},hand:S.hand,btn:S.btn,sr:S.su.round,code:CODE,
   p:P.map(p=>cmp({o:p.out?1:0,wo:p.wantOut?1:0,id:p.id,pid:p.pid||'',nm:p.name,ci:p.ci,hv:p.hv,cpu:p.ctl==='cpu'?1:0,s:p.stack,b:p.bet,t:p.tin,f:p.folded?1:0,a:p.allin?1:0,l:p.lab,w:p.win?1:0,sh:p.show?1:0,dl:p.cards.length&&!p.folded?1:0,cd:p.show?p.cards:null,hn:p.show?p.hn:null,up:S.su.st[p.id]?1:0})),
   h:H?cmp({bd:H.boards,bomb:H.bomb?1:0,stt:H.street,cb:H.curBet,lr:H.lastRaise,tu:H.turn,dn:H.done?1:0,res:H.res,sut:H.sut,wb:H.wb,lk:[...H.lock],q:H.seq,rem:H.dl&&H.turn>=0?Math.max(0,H.dl-Date.now()):null}):null,
   ec:H&&H.ec||null,cuts:S.cuts||[],lg:Object.entries(S.led||{}).filter(([,e])=>e.buy!=null).sort((a,b)=>(a[1].cpu?1:0)-(b[1].cpu?1:0)).slice(0,14).map(([n,e])=>[n,e.stack-e.buy,e.hands,e.cpu?1:0])};
@@ -815,7 +823,7 @@ async function applyState(pr){
   if(!H.boards.length)H.boards=[[]];
  }else H=null;
  if(ME>=0&&H){const p=S.players[ME];if(!p.show){if(myCards[hand])p.cards=myCards[hand];else if(st.ec&&typeof st.ec[mp]==='string'){try{myCards[hand]=(await dec(pr.presence.pk,st.ec[mp])).slice(0,4).map(card);p.cards=myCards[hand]}catch(e){p.cards=[]}}else p.cards=[]}}
- if(ME>=0&&H){const me=S.players[ME],e=S.led&&S.led[me.name];if(e){if(lastNet==null){lastNet=e.net;if(H.done)recHand=hand}else if(H.done&&recHand!==hand){recHand=hand;const d=e.net-lastNet;lastNet=e.net;const s=S.stats,bb=S.cfg.bb,hsd=me.show&&!me.folded&&S.players.filter(q=>q.show&&!q.folded).length>1;s.hands++;s.net+=d;s.series.push(Math.round(s.net/bb*10)/10);s.sdn=(s.sdn||0)+(hsd?d:0);s.nsdn=(s.nsdn||0)+(hsd?0:d);(s.sd=s.sd||[0]).push(Math.round(s.sdn/bb*10)/10);(s.nsd=s.nsd||[0]).push(Math.round(s.nsdn/bb*10)/10);if(H.bomb)s.bombs++;S.hist.unshift({no:hand,bomb:H.bomb,cards:me.cards.slice(),boards:H.boards.map(b=>b.slice()),log:CL.map(x=>x.h?'— '+x.h+' —':x.p+'：'+x.a),net:d,res:H.res});if(S.hist.length>100)S.hist.length=100;saveLocal()}}}
+ if(ME>=0&&H){const me=S.players[ME],e=S.led&&S.led[me.name];if(e){if(lastNet==null){lastNet=e.net;if(H.done)recHand=hand}else if(H.done&&recHand!==hand){recHand=hand;const d=e.net-lastNet;lastNet=e.net;const s=S.stats,bb=S.cfg.bb,hsd=me.show&&!me.folded&&S.players.filter(q=>q.show&&!q.folded).length>1;if(hsd)S.stats.sdh=(S.stats.sdh||0)+1;s.hands++;s.net+=d;s.series.push(Math.round(s.net/bb*10)/10);s.sdn=(s.sdn||0)+(hsd?d:0);s.nsdn=(s.nsdn||0)+(hsd?0:d);(s.sd=s.sd||[0]).push(Math.round(s.sdn/bb*10)/10);(s.nsd=s.nsd||[0]).push(Math.round(s.nsdn/bb*10)/10);if(H.bomb)s.bombs++;S.hist.unshift({no:hand,bomb:H.bomb,cards:me.cards.slice(),boards:H.boards.map(b=>b.slice()),log:CL.map(x=>x.h?'— '+x.h+' —':x.p+'：'+x.a),net:d,res:H.res});if(S.hist.length>100)S.hist.length=100;saveLocal()}}}
  if(Array.isArray(st.cuts))for(const x of st.cuts){if(x&&N(x.i)>lastCut){lastCut=N(x.i);if(lastCut>0&&x.t)cut(String(x.t).slice(0,20),String(x.s||'').slice(0,30),['ai','bomb','win','su'].includes(x.k)?x.k:'win')}}
  if(H&&ME>=0&&H.turn===ME&&!H.done&&H.seq!==seenSeq){seenSeq=H.seq;RV=bounds(ME).maxTo;const tc=H.curBet-S.players[ME].bet;if(pre){const p0=pre;pre=null;if(p0==='cf')return doAct(tc>0?'f':'k');if(p0==='ca'&&H.curBet<=preB)return doAct(tc>0?'c':'k')}}
  if(H&&H.street===0&&H.turn<0)pre=pre;
@@ -1008,14 +1016,14 @@ function renderHero(){
   if(B.canR)a+=`<button class="ab r" data-a="r" id="rb"></button>`;
   a+=`<button class="ab c" data-a="c">${B.tc>0?(B.tc>=p.stack?'All-in ':'Call ')+fmt(Math.min(B.tc,p.stack)):'Check'}</button>`;
   a+=B.tc>0?'<button class="ab f" data-a="f">Fold</button>':'';
- }else if(p.out)a='<div class="msg"><b>離席中</b><br>左下の「着席に戻る」で次のハンドから参加します。</div>';
+ }else if(p.out)a='<div class="msg"><b>離席中</b><br>上の「離席中（押して戻る）」を押すと次のハンドから参加します。</div>';
  else if(p.folded)a='<div class="msg">フォールドしました</div>';
  else if(p.allin)a='<div class="msg"><b>All-in</b>　結果を待っています…</div>';
  else a=`<div class="msg">待機中…</div><button class="ab c ghost${pre==='ca'?' on':''}" data-a="pre" data-p="ca">Check / Call</button><button class="ab f ghost${pre==='cf'?' on':''}" data-a="pre" data-p="cf">Check / Fold</button>`;
  $('#acts').innerHTML=a;updR();
 }
 let aseq=0;
-function renderAway(){const b=$('#awB'),p=ME>=0?S.players[ME]:null;b.hidden=!p||!S.started||hostGone;if(!p)return;const on=!!p.wantOut;b.classList.toggle('on',on);b.innerHTML=`<i></i>${on?(p.out?'離席中・着席に戻る':'次のハンドから離席'):'離席する'}`;b.setAttribute('aria-pressed',on)}
+function renderAway(){const b=$('#awB'),p=ME>=0?S.players[ME]:null;b.hidden=!S.started||hostGone||(MODE==='cpu'&&!p);if(!p){b.disabled=true;b.classList.remove('on');b.innerHTML='<i></i>着席待ち';return}b.disabled=false;const on=!!p.wantOut;b.classList.toggle('on',on);b.innerHTML=`<i></i>${on?(p.out?'離席中（押して戻る）':'次から離席'):'離席する'}`;b.setAttribute('aria-pressed',on)}
 $('#awB').onclick=()=>{const p=ME>=0?S.players[ME]:null;if(!p)return;const v=!p.wantOut;
  if(MODE==='client'){aseq++;p.wantOut=v;NR&&NR.presence({away:v?1:0,aseq}).catch(()=>{});renderAway();if(v&&H&&!H.done&&H.turn===ME)doAct(H.curBet>p.bet?'f':'k');render();return}
  p.wantOut=v;p.to=0;if(v&&H&&!H.done&&H.turn===ME){H.auto=1;act(ME,H.curBet>p.bet?'f':'k')}if(!v&&p.out&&MODE==='cpu'&&(!H||H.done)){}render()};
@@ -1041,7 +1049,7 @@ $('#tabC').onclick=()=>setTab('c');$('#tabO').onclick=()=>setTab('o');
 function openLobby(){$('#mClose').style.display=S.started&&!hostGone?'':'none';setTab(MODE==='cpu'?tab:'o');$('#onote').textContent=MODE!=='cpu'&&!hostGone?'いまオンライン卓に参加中です。別の卓に参加するか新しく始めると、この卓から退出します。':'';$('#lobby').classList.add('on')}
 $('#tC').onclick=openLobby;
 $('#mClose').onclick=()=>$('#lobby').classList.remove('on');
-$('#mGo').onclick=async()=>{const v=id=>$('#'+id).value;const [sb,bb]=v('sBl').split('-').map(Number);S.cfg={n:+v('sN'),sb,bb,stk:+v('sStk'),ante:+v('sAnte'),su:$('#sSu').checked,pen:+v('sPen'),spd:+v('sSpd'),fill:$('#sFill').checked};
+$('#mGo').onclick=async()=>{const v=id=>$('#'+id).value;const [sb,bb]=v('sBl').split('-').map(Number);S.cfg={n:+v('sN'),sb,bb,stk:+v('sStk'),ante:0,su:$('#sSu').checked,pen:+v('sPen'),spd:+v('sSpd'),fill:$('#sFill').checked};
  if(tab==='o'){saveNick();await createTable();return}
  $('#lobby').classList.remove('on');await leaveOnline();newGame()};
 $('#rbGo').onclick=()=>{$('#rebuy').classList.remove('on');S.players[ME].stack=S.cfg.stk*S.cfg.bb;ledBuy(S.players[ME],S.cfg.stk*S.cfg.bb);S.stats.rebuys++;startHand()};
@@ -1056,11 +1064,11 @@ let gShow={n:1,sd:1,nsd:1};
 function openStats(){
  $('#cdr').classList.remove('on');
  const s=S.stats,bb=S.cfg.bb,nb=s.nb||1,b100=s.hands?s.net/bb/s.hands*100:0,nbb=s.net/bb,sg=v=>`<span class="${v>0?'pos':v<0?'neg':''}">${v>0?'+':''}${v.toFixed(2)}</span>`;
- const t=[['総ハンド数',s.hands.toLocaleString()],['実収支',sg(nbb)+'<small>bb</small>'],['Win Rate',sg(b100)+'<small>bb/100</small>'],['VPIP',Math.round(s.vp/nb*100)+'<small>%</small>'],['PFR',Math.round(s.pr/nb*100)+'<small>%</small>'],['3Bet',(s.tbo?Math.round(s.tb/s.tbo*100):0)+'<small>%</small>'],['ウォーク',s.walks],['ボムポット',s.bombs],['STAND UP',`${s.suW}勝 ${s.suL}敗`]];
+ const t=[['総ハンド数',s.hands.toLocaleString()],['実収支',sg(nbb)+'<small>bb</small>'],['Win Rate',sg(b100)+'<small>bb/100</small>'],['VPIP',Math.round(s.vp/nb*100)+'<small>%</small>'],['PFR',Math.round(s.pr/nb*100)+'<small>%</small>'],['3Bet',(s.tbo?Math.round(s.tb/s.tbo*100):0)+'<small>%</small>'],['リバイ',s.rebuys||0],['SD到達',(s.hands?Math.round((s.sdh||0)/s.hands*100):0)+'<small>%</small>'],['STAND UP',`${s.suW}勝 ${s.suL}敗`]];
  $('#dt').textContent='収支';
  const led=Object.entries(S.led||{}).map(([n,e])=>({n,net:e.net!=null?e.net:e.stack-e.buy,h:e.hands,cpu:e.cpu})).sort((a,b)=>b.net-a.net);const myN=ME>=0&&S.players[ME]?S.players[ME].name:'';
  const ledH=led.length?`<div class="ledh"><b>この卓の収支</b><button class="sz" id="ledCp">コピー</button></div><table class="led"><thead><tr><th>#</th><th>プレイヤー</th><th>収支</th><th>ハンド</th></tr></thead><tbody>${led.map((r,k)=>`<tr class="${r.cpu?'cpu':''}${r.n===myN?' mine':''}"><td>${k+1}</td><td>${esc(r.n)}${r.cpu?' <em class="ctag">CPU</em>':''}${r.n===myN?' <em class="ctag">自分</em>':''}</td><td class="${r.net>0?'pos':r.net<0?'neg':''}">${r.net>0?'+':''}${fmt(r.net)}</td><td>${r.h}</td></tr>`).join('')}</tbody></table>`:'';
- $('#db').innerHTML=ledH+`<h3 class="sh">あなたの通算成績</h3><div class="tiles">${t.map(([k,v])=>`<div class="tile"><span>${k}</span><b>${v}</b></div>`).join('')}</div><div class="fig"><svg id="pg" role="img" aria-label="収支グラフ（bb）"></svg></div><div class="lg">${[['n','収支','#3fd17a'],['sd','SD','#6b7cff'],['nsd','NSD','#ff4d6a']].map(([k,l,c])=>`<button class="lgb${gShow[k]?' on':''}" data-g="${k}" style="--c:${c}"><i></i>${l}</button>`).join('')}</div><p class="empty">bb単位。SD＝ショーダウンまで行ったハンドの収支、NSD＝それ以外。VPIP・PFR・3Betはボムポットを除く通常ハンドで集計。スタンドアップの罰金も収支に含みます。成績はこの端末のブラウザに保存されます。</p><button class="sz rst" id="stRst">通算成績をリセット</button>`;
+ $('#db').innerHTML=ledH+`<h3 class="sh">あなたの通算成績</h3><div class="tiles">${t.map(([k,v])=>`<div class="tile"><span>${k}</span><b>${v}</b></div>`).join('')}</div><div class="fig"><svg id="pg" role="img" aria-label="収支グラフ（bb）"></svg></div><div class="lg">${[['n','収支','#3fd17a'],['sd','SD','#6b7cff'],['nsd','NSD','#ff4d6a']].map(([k,l,c])=>`<button class="lgb${gShow[k]?' on':''}" data-g="${k}" style="--c:${c}"><i></i>${l}</button>`).join('')}</div><p class="empty">bb単位。SD＝ショーダウンまで行ったハンドの収支、NSD＝それ以外。SD到達＝ショーダウンまで行ったハンドの割合。スタンドアップの罰金も収支に含みます。成績はこの端末のブラウザに保存されます。</p><button class="sz rst" id="stRst">通算成績をリセット</button>`;
  const cp=$('#ledCp');if(cp)cp.onclick=()=>{const d=new Date(),txt=`PLO 収支 ${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}（${S.cfg.sb}/${S.cfg.bb}）\n`+led.map((r,k)=>`${k+1}. ${r.n}${r.cpu?'(CPU)':''} ${r.net>0?'+':''}${r.net}点（${r.net>0?'+':''}${Math.round(r.net/S.cfg.bb*10)/10}bb）`).join('\n');try{navigator.clipboard.writeText(txt).then(()=>{cp.textContent='コピーしました'},()=>{cp.textContent='コピー不可'})}catch(e){cp.textContent='コピー不可'}};
  let rc=0;$('#stRst').onclick=()=>{if(!rc){rc=1;$('#stRst').textContent='もう一度押すとリセットします';return}S.stats=freshStats();S.hist=[];saveLocal();openStats()};
  dr.classList.add('on');
