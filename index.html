@@ -401,13 +401,20 @@ nav button{white-space:nowrap}
 
 .tile b{font-size:clamp(16px,5.2vw,22px)}
 .dk{left:-6px}
+
+.awb{position:absolute;left:12px;top:-50px;display:flex;align-items:center;gap:8px;min-height:40px;padding:0 14px 0 10px;border-radius:999px;border:1px solid var(--ln);background:#151929ee;color:#c9cde0;font:600 14px 'Noto Sans JP',sans-serif;z-index:8;box-shadow:0 6px 16px #0008;cursor:pointer}
+.awb i{width:18px;height:18px;border-radius:5px;border:2px solid #6b739a;display:inline-block}
+.awb.on{border-color:var(--yel);color:var(--yel)}.awb.on i{background:var(--yel);border-color:var(--yel);box-shadow:inset 0 0 0 3px #151929}
+.awb[hidden]{display:none}
+.aw{position:absolute;top:-9px;left:50%;transform:translateX(-50%);font:700 10px/1.5 'Noto Sans JP',sans-serif;font-style:normal;background:#6b739a;color:#fff;padding:0 6px;border-radius:4px;white-space:nowrap}
+.seat.away .plate{opacity:.5;border-style:dashed}
 </style>
 </head>
 <body>
 <header><span class="logo">PLO</span><nav><button id="tBB" aria-label="表示単位の切り替え">bb表示</button><button id="tH">履歴</button><button id="tS">収支</button><button id="tChat">チャット<em id="unread" hidden></em></button><button id="tC">設定</button></nav></header>
 <div id="strip"></div>
 <main id="tbl"><div class="felt"></div><div id="seats"></div><div class="mid" id="mid"></div></main>
-<section id="hero"><div class="hin"><div id="clk" class="clk" hidden><i></i><span></span></div><div class="logp"><b id="hn" class="hstr"></b><span id="hs" class="hs"></span><ol id="alog" class="alog"></ol></div><div id="acts"></div><button class="qs" id="qsB" type="button" aria-label="スタンプを送る"></button><div class="qsp" id="qsP" hidden></div></div></section>
+<section id="hero"><div class="hin"><div id="clk" class="clk" hidden><i></i><span></span></div><div class="logp"><b id="hn" class="hstr"></b><span id="hs" class="hs"></span><ol id="alog" class="alog"></ol></div><div id="acts"></div><button class="awb" id="awB" type="button" hidden></button><button class="qs" id="qsB" type="button" aria-label="スタンプを送る"></button><div class="qsp" id="qsP" hidden></div></div></section>
 <div id="cut"></div>
 <aside class="dr" id="dr"><div class="dhd"><b id="dt"></b><button class="sz" id="dx">閉じる</button></div><div id="db"></div></aside>
 <aside class="dr" id="cdr" aria-label="チャット"><div class="dhd"><b>チャット</b><button class="sz" id="cx">閉じる</button></div>
@@ -553,24 +560,26 @@ function startHand(){
  if(MODE==='client')return;
  if(MODE==='host')roster();
  const P=S.players,c=S.cfg,bb=c.bb;pre=null;ME=P.findIndex(p=>p.ctl==='me');
- if(P.length<2){H=null;render();return later(startHand,1500)}
- if(MODE==='cpu'&&P[ME].stack<=0){H=null;render();$('#rebuy').classList.add('on');return}
+ P.forEach(p=>{p.out=!!p.wantOut});
+ if(P.filter(p=>!p.out).length<2){H=null;render();return later(startHand,1500)}
+ if(MODE==='cpu'&&!P[ME].out&&P[ME].stack<=0){H=null;render();$('#rebuy').classList.add('on');return}
  for(const p of P)if(p.stack<=0){p.stack=c.stk*bb;ledBuy(p,c.stk*bb);if(p.ctl==='me')S.stats.rebuys++}
- S.hand++;S.btn=(S.btn+1)%P.length;
+ S.hand++;S.btn=nx(S.btn,j=>!P[j].out);const NA=P.filter(p=>!p.out).length;
  const bomb=S.bombNext;S.bombNext=false;S.curBomb=bomb;
  H={deck:shuf([...Array(52).keys()]),boards:bomb?[[],[]]:[[]],bomb,street:0,curBet:0,lastRaise:bb,need:new Set(),acted:new Set(),lock:new Set(),turn:-1,seq:0,log:[],vp:false,pr:false,start:P.map(p=>p.stack),done:false,res:'',sut:'',bbI:-1,wb:[],ec:null,alog:[{h:bomb?'BOMB POT':'PREFLOP'}],npr:0};
  P.forEach(p=>Object.assign(p,{cards:[],bet:0,tin:0,folded:false,allin:false,lab:'',show:false,win:false,hn:null}));
- for(let r=0;r<4;r++)for(let k=1;k<=P.length;k++)P[(S.btn+k)%P.length].cards.push(H.deck.pop());
+ P.forEach(p=>{if(p.out){p.folded=true;p.lab='離席'}});
+ for(let r=0;r<4;r++)for(let k=1;k<=P.length;k++){const q=P[(S.btn+k)%P.length];if(!q.out)q.cards.push(H.deck.pop())}
  if(MODE==='host')encCards();
  L(`ハンド #${S.hand}${bomb?'（ボムポット・ダブルボード）':''}　BTN ${P[S.btn].name}`);
  if(ME>=0)L('あなたの手札 '+P[ME].cards.map(ct).join(' '));
  if(bomb){
   S.stats.bombs++;
-  P.forEach(p=>{put(p,Math.min(c.ante*bb,p.stack));p.bet=0;p.lab='Ante';if(!p.stack)p.allin=true});
+  P.forEach(p=>{if(p.out)return;put(p,Math.min(c.ante*bb,p.stack));p.bet=0;p.lab='Ante';if(!p.stack)p.allin=true});
   L(`全員アンテ ${c.ante*bb}`);cut('BOMB POT','ダブルボードPLO','bomb');render();
-  later(()=>{P.forEach(p=>{if(!p.allin)p.lab=''});deal();render();beginRound(S.btn)},1500);
+  later(()=>{P.forEach(p=>{if(!p.allin&&!p.out)p.lab=''});deal();render();beginRound(S.btn)},1500);
  }else{
-  const sbI=P.length===2?S.btn:nx(S.btn,()=>true),bbI=nx(sbI,()=>true);H.bbI=bbI;
+  const sbI=NA===2?S.btn:nx(S.btn,j=>!P[j].out),bbI=nx(sbI,j=>!P[j].out);H.bbI=bbI;
   put(P[sbI],Math.min(c.sb,P[sbI].stack));put(P[bbI],Math.min(bb,P[bbI].stack));
   P[sbI].lab='SB';P[bbI].lab='BB';[sbI,bbI].forEach(j=>{if(!P[j].stack)P[j].allin=true});
   H.curBet=bb;L(`SB ${P[sbI].name} ${c.sb}／BB ${P[bbI].name} ${bb}`);L('— プリフロップ —');
@@ -598,10 +607,11 @@ function prompt(i){
  H.turn=i;H.seq++;const p=S.players[i];
  if(p.ctl==='cpu'){H.dl=0;render();return later(()=>cpu(i),650+Math.random()*650)}
  const tk=H.seq,g=G,h=H;H.dl=Date.now()+TL;
- const auto=()=>{if(g===G&&H===h&&!H.done&&H.turn===i&&H.seq===tk){const t2=H.curBet-S.players[i].bet;act(i,t2>0?'f':'k')}};
- setTimeout(auto,TL);
+ const auto=(cnt)=>{if(g===G&&H===h&&!H.done&&H.turn===i&&H.seq===tk){if(cnt){p.to=(p.to||0)+1;if(p.to>=2){p.wantOut=true;p.to=0}}const t2=H.curBet-S.players[i].bet;H.auto=1;act(i,t2>0?'f':'k')}};
+ setTimeout(()=>auto(1),TL);
+ if(p.wantOut){setTimeout(()=>auto(0),600)}
  if(p.ctl==='me'){const tc=H.curBet-p.bet;if(pre){const p0=pre;pre=null;if(p0==='cf')return act(i,tc>0?'f':'k');if(p0==='ca'&&H.curBet<=preB)return act(i,tc>0?'c':'k')}RV=bounds(i).maxTo}
- else if(p.ctl==='net'&&!(NR&&NR.peers().some(q=>q.peer===p.pid)))setTimeout(auto,1500);
+ else if(p.ctl==='net'&&!(NR&&NR.peers().some(q=>q.peer===p.pid)))setTimeout(()=>auto(0),1500);
  render();
 }
 function act(i,t,to){
@@ -616,6 +626,7 @@ function act(i,t,to){
  else if(t==='c'){put(p,Math.min(tc,p.stack));p.lab='Call '+F(p.bet)}
  else{to=Math.min(to,p.bet+p.stack);const inc=to-H.curBet;const wasBet=H.curBet===0;put(p,to-p.bet);if(inc>=H.lastRaise){H.lastRaise=inc;H.acted=new Set();H.lock=new Set()}else if(!wasBet)H.lock=new Set(H.acted);H.curBet=to;p.lab=(wasBet?'Bet ':'Raise ')+F(to);H.need=new Set(P.map((q,j)=>j).filter(j=>j!==i&&canAct(P[j])))}
  if(!p.folded&&p.stack===0&&!p.allin){p.allin=true;p.lab='All-in '+F(p.bet);cut('ALL IN',p.name,'ai')}
+ if(!H.auto)p.to=0;H.auto=0;
  H.need.delete(i);H.acted.add(i);
  if(p.ctl==='me'&&H.street===0&&!H.bomb){if(t==='c'||t==='r')H.vp=true;if(t==='r')H.pr=true;if(H.npr===1&&!H.tbo){H.tbo=1;if(t==='r')H.tb=1}}
  if(H.street===0&&t==='r')H.npr++;
@@ -695,7 +706,7 @@ function finish(aw){
  H.done=true;H.turn=-1;H.dl=0;let sut='';
  if(c.su&&n>=3){
   aw.forEach((a,j)=>{if(a>0)S.su.st[P[j].id]=true});
-  const seated=P.map((p,j)=>j).filter(j=>!S.su.st[P[j].id]);
+  const seated=P.map((p,j)=>j).filter(j=>!S.su.st[P[j].id]&&!P[j].out);
   if(seated.length===1){
    const l=seated[0],lp=P[l],each=Math.min(c.pen*bb,Math.floor(lp.stack/(n-1)));
    P.forEach((p,j)=>{if(j!==l){p.stack+=each;lp.stack-=each}});
@@ -712,7 +723,7 @@ function finish(aw){
   S.hist.unshift({no:S.hand,bomb:H.bomb,cards:P[ME].cards.slice(),boards:H.boards.map(b=>b.slice()),log:H.log.slice(),net,res:H.res+(sut?'　'+sut:'')});
   if(S.hist.length>100)S.hist.length=100;
  }
- P.forEach(p=>{const e=S.led&&S.led[p.name];if(e&&e.buy!=null){e.stack=p.stack;e.hands++}});if(ME>=0)saveLocal();
+ P.forEach(p=>{const e=S.led&&S.led[p.name];if(e&&e.buy!=null){e.stack=p.stack;if(!p.out)e.hands++}});if(ME>=0)saveLocal();
  cpuChat(aw);
  render();later(startHand,3800);
 }
@@ -771,7 +782,7 @@ function roster(){
   if(P.some(p=>p.pid===pr.peer))continue;
   if(P.length>=c.n){const k=P.findIndex(p=>p.ctl==='cpu');if(k<0)continue;P.splice(k,1)}
   const used=new Set(P.map(p=>p.ci));let ci=1;while(used.has(ci)&&ci<AVP.length-1)ci++;
-  P.push(mkPlayer({id:'n-'+pr.peer,pid:pr.peer,name:cleanName(pr.presence.nm),ci,hv:ci%3,ctl:'net',pk:pr.presence.pk}));
+  P.push(mkPlayer({id:'n-'+pr.peer,pid:pr.peer,name:cleanName(pr.presence.nm),ci,hv:ci%3,ctl:'net',pk:pr.presence.pk,aseq:pr.presence.aseq,wantOut:!!pr.presence.away}));
  }
  P.forEach(p=>{if(p.ctl==='net'){const pr=want.find(q=>q.peer===p.pid);if(pr){p.name=cleanName(pr.presence.nm);p.pk=pr.presence.pk}}});
  if(c.fill&&P.length<c.n)P=P.concat(cpuPlayers(c.n-P.length,new Set(P.map(p=>p.name))));
@@ -783,7 +794,7 @@ const cmp=o=>{for(const k in o)if(o[k]===0||o[k]===''||o[k]===false||o[k]==null)
 function pub(){
  if(MODE!=='host'||!NR)return;const P=S.players,c=S.cfg;
  const st={cfg:{sb:c.sb,bb:c.bb,ante:c.ante,su:c.su?1:0,pen:c.pen,n:c.n},hand:S.hand,btn:S.btn,bn:S.bombNext?1:0,sr:S.su.round,code:CODE,
-  p:P.map(p=>cmp({id:p.id,pid:p.pid||'',nm:p.name,ci:p.ci,hv:p.hv,cpu:p.ctl==='cpu'?1:0,s:p.stack,b:p.bet,t:p.tin,f:p.folded?1:0,a:p.allin?1:0,l:p.lab,w:p.win?1:0,sh:p.show?1:0,dl:p.cards.length&&!p.folded?1:0,cd:p.show?p.cards:null,hn:p.show?p.hn:null,up:S.su.st[p.id]?1:0})),
+  p:P.map(p=>cmp({o:p.out?1:0,wo:p.wantOut?1:0,id:p.id,pid:p.pid||'',nm:p.name,ci:p.ci,hv:p.hv,cpu:p.ctl==='cpu'?1:0,s:p.stack,b:p.bet,t:p.tin,f:p.folded?1:0,a:p.allin?1:0,l:p.lab,w:p.win?1:0,sh:p.show?1:0,dl:p.cards.length&&!p.folded?1:0,cd:p.show?p.cards:null,hn:p.show?p.hn:null,up:S.su.st[p.id]?1:0})),
   h:H?cmp({bd:H.boards,bomb:H.bomb?1:0,stt:H.street,cb:H.curBet,lr:H.lastRaise,tu:H.turn,dn:H.done?1:0,res:H.res,sut:H.sut,wb:H.wb,lk:[...H.lock],q:H.seq,rem:H.dl&&H.turn>=0?Math.max(0,H.dl-Date.now()):null}):null,
   ec:H&&H.ec||null,cuts:S.cuts||[],lg:Object.entries(S.led||{}).filter(([,e])=>e.buy!=null).sort((a,b)=>(a[1].cpu?1:0)-(b[1].cpu?1:0)).slice(0,14).map(([n,e])=>[n,e.stack-e.buy,e.hands,e.cpu?1:0])};
  if(JSON.stringify(st).length>3400){st.cuts=[];if(st.h){delete st.h.res;delete st.h.sut}st.p.forEach(q=>delete q.hn)}
@@ -794,7 +805,7 @@ async function applyState(pr){
  const mp=myPeer(),N=v=>Number.isFinite(+v)?+v:0,card=v=>Math.max(0,Math.min(51,v|0)),cards=a=>Array.isArray(a)?a.slice(0,4).map(card):null;
  const cf=st.cfg||{};S.cfg=Object.assign({},S.cfg,{sb:N(cf.sb)||1,bb:N(cf.bb)||2,ante:N(cf.ante),su:!!cf.su,pen:N(cf.pen),n:N(cf.n)||9});
  const hand=N(st.hand);S.hand=hand;S.btn=N(st.btn);S.bombNext=!!st.bn;S.su={st:{},round:N(st.sr)||1};CODE=String(st.code||CODE).slice(0,8);
- S.players=st.p.slice(0,9).map(q=>{const id=String(q.id||'');if(q.up)S.su.st[id]=1;return{id,pid:String(q.pid||''),name:cleanName(q.nm),ci:N(q.ci),hv:N(q.hv),ctl:q.pid&&q.pid===mp?'me':(q.cpu?'cpu':'net'),stack:N(q.s),bet:N(q.b),tin:N(q.t),folded:!!q.f,allin:!!q.a,lab:String(q.l||'').slice(0,40),win:!!q.w,show:!!q.sh,hn:Array.isArray(q.hn)?q.hn.slice(0,2).map(x=>String(x).slice(0,12)):null,cards:cards(q.cd)||(q.dl?[0,0,0,0]:[])}});
+ S.players=st.p.slice(0,9).map(q=>{const id=String(q.id||'');if(q.up)S.su.st[id]=1;return{id,pid:String(q.pid||''),name:cleanName(q.nm),ci:N(q.ci),hv:N(q.hv),ctl:q.pid&&q.pid===mp?'me':(q.cpu?'cpu':'net'),stack:N(q.s),bet:N(q.b),tin:N(q.t),folded:!!q.f,allin:!!q.a,out:!!q.o,wantOut:!!q.wo,lab:String(q.l||'').slice(0,40),win:!!q.w,show:!!q.sh,hn:Array.isArray(q.hn)?q.hn.slice(0,2).map(x=>String(x).slice(0,12)):null,cards:cards(q.cd)||(q.dl?[0,0,0,0]:[])}});
  ME=S.players.findIndex(p=>p.ctl==='me');S.started=true;
  if(Array.isArray(st.lg)){S.led={};for(const x of st.lg.slice(0,14))if(Array.isArray(x))S.led[cleanName(x[0])]={net:N(x[1]),hands:N(x[2]),cpu:!!x[3]}}
  {const hh=st.h;if(hand!==clHand){clHand=hand;CL=[{h:hh&&hh.bomb?'BOMB POT':'PREFLOP'}];clStreet=0;clLab={}}const stt=hh?N(hh.stt):0;while(clStreet<stt){clStreet++;CL.push({h:['','FLOP','TURN','RIVER'][clStreet]||''})}S.players.forEach((p,i)=>{if(p.lab&&p.lab!==clLab[p.id]&&!/^(SB|BB|Ante)$/.test(p.lab)&&p.lab[0]!=='+')CL.push({p:posOf(i),a:p.lab});clLab[p.id]=p.lab});if(CL.length>40)CL=CL.slice(-40)}
@@ -815,6 +826,7 @@ function doAct(t,to){
  if(MODE==='client'){if(sentSeq===H.seq)return;sentSeq=H.seq;NR&&NR.presence({act:{h:S.hand,q:H.seq,t,to:Math.round(to||0)}}).catch(()=>{});renderHero();return}
  act(ME,t,to);
 }
+function takeAway(pr){const p=S.players.find(q=>q.ctl==='net'&&q.pid===pr.peer),a=pr.presence;if(!p||!a||a.aseq==null||a.aseq===p.aseq)return;p.aseq=a.aseq;p.wantOut=!!a.away;p.to=0;if(p.wantOut&&H&&!H.done&&S.players[H.turn]===p){const i=H.turn;H.auto=1;act(i,H.curBet>p.bet?'f':'k')}else render()}
 function takeAct(pr){
  if(!H||H.done||H.turn<0)return;const p=S.players[H.turn];if(!p||p.ctl!=='net'||p.pid!==pr.peer)return;
  const a=pr.presence&&pr.presence.act;if(!a||a.h!==S.hand||a.q!==H.seq||!['f','c','k','r'].includes(a.t))return;
@@ -886,7 +898,7 @@ async function enterRoom(code,host){
  NR.onPeers(ch=>{
   if(NR!==nr)return;
   for(const pr of ch.joined){hearMsg(pr,true);if(MODE==='client'&&pr.presence&&pr.presence.host)applyState(pr)}
-  for(const pr of ch.updated){hearMsg(pr,false);if(MODE==='host')takeAct(pr);else if(pr.presence&&pr.presence.host)applyState(pr)}
+  for(const pr of ch.updated){hearMsg(pr,false);if(MODE==='host'){takeAway(pr);takeAct(pr)}else if(pr.presence&&pr.presence.host)applyState(pr)}
   for(const pr of ch.left){
    if(MODE==='client'&&pr.presence&&pr.presence.host&&!nr.peers().some(q=>q.presence&&q.presence.host)){hostGone=true;H=null;render()}
    if(MODE==='host'&&H&&!H.done&&H.turn>=0&&S.players[H.turn].pid===pr.peer){const i=H.turn,tk=H.seq;setTimeout(()=>{if(H&&H.turn===i&&H.seq===tk){act(i,H.curBet>S.players[i].bet?'f':'k')}},1000)}
@@ -934,7 +946,7 @@ addEventListener('hashchange',checkHash);
 
 /* ---------- rendering ---------- */
 const POSN={1:['UTG'],2:['UTG','CO'],3:['UTG','HJ','CO'],4:['UTG','LJ','HJ','CO'],5:['UTG','UTG+1','LJ','HJ','CO'],6:['UTG','UTG+1','UTG+2','LJ','HJ','CO']};
-function posOf(i){const n=S.players.length;if(n<2||i<0)return'';const k=(i-S.btn+n)%n;if(n===2)return k===0?'BTN':'BB';return k===0?'BTN':k===1?'SB':k===2?'BB':POSN[n-3][k-3]}
+function posOf(i){const P=S.players;if(i<0||!P[i]||P[i].out)return'';const A=P.map((p,j)=>j).filter(j=>!P[j].out),n=A.length;if(n<2)return'';const bi=Math.max(0,A.indexOf(S.btn)),k=(A.indexOf(i)-bi+n)%n;if(n===2)return k===0?'BTN':'BB';return k===0?'BTN':k===1?'SB':k===2?'BB':POSN[n-3][k-3]}
 const labT=l=>{const w=String(l).split(' ')[0];return w==='Fold'?'f':w==='Check'?'k':w==='Call'?'c':(w==='Bet'||w==='Raise')?'r':w==='All-in'?'a':w[0]==='+'?'w':'b'};
 $('#strip').addEventListener('click',e=>{if(e.target.closest('[data-inv]'))copyInvite()});
 function renderStrip(){
@@ -958,7 +970,7 @@ function render(){
   const tag=MODE!=='cpu'&&p.ctl==='cpu'?'<em class="ctag">CPU</em>':'';
   const pos=posOf(i);
   const lab=p.lab&&!/^(SB|BB)$/.test(p.lab)?`<span class="lab t-${labT(p.lab)}">${RF(esc(p.lab))}</span>`:'';
-  h+=`<div class="seat${cls}${cx?' cx':''}${tp?' tp':''}${x>66?' rt':x<34?' lt':''}${!tp&&y<36?' hi':''}" style="left:${sx};top:${sy}">${bub}${cds}<div class="plate">${S.started&&i===S.btn?'<i class="dk">D</i>':''}${su}<span class="nm">${esc(p.name)}${tag}</span><span class="row">${pos?`<em class="pbadge${pos==='BTN'?' btn':''}">${pos}</em>`:''}<b class="stk">${fmt(p.stack)}</b></span>${turn?'<i class="tbar"><i></i></i>':''}</div><div class="xt">${lab}${hn}</div></div>`;
+  h+=`<div class="seat${cls}${cx?' cx':''}${tp?' tp':''}${x>66?' rt':x<34?' lt':''}${!tp&&y<36?' hi':''}${p.out||p.wantOut?' away':''}" style="left:${sx};top:${sy}">${bub}${cds}<div class="plate">${p.out||p.wantOut?`<em class="aw">${p.out?'離席中':'次から離席'}</em>`:''}${S.started&&i===S.btn?'<i class="dk">D</i>':''}${su}<span class="nm">${esc(p.name)}${tag}</span><span class="row">${pos?`<em class="pbadge${pos==='BTN'?' btn':''}">${pos}</em>`:''}<b class="stk">${fmt(p.stack)}</b></span>${turn?'<i class="tbar"><i></i></i>':''}</div><div class="xt">${lab}${hn}</div></div>`;
   if(p.bet>0){const bx=cx?50:x+(50-x)*.42,byy=me?null:y+(50-y)*.42;h+=`<div class="bet" style="left:${cx?`calc(50% + ${me?92:86}px*var(--ss))`:bx+'%'};top:${me?`calc(100% - 46px*var(--ss))`:tp?`calc(max(calc(40px*var(--ss)),calc(12% - 20px*var(--ss))) + 74px*var(--ss))`:byy+'%'}">${fmt(p.bet)}</div>`}
  });
  $('#seats').innerHTML=h;
@@ -972,7 +984,7 @@ function render(){
  else if(MODE==='client')mid='<span class="pot">ホストに接続中…</span>';
  else mid=`<span class="pot">${S.started?'':'「今すぐ遊ぶ」で開始'}</span>`;
  $('#mid').innerHTML=mid+'<span class="wm">PLO</span>';
- renderStrip();renderHero();pub();
+ renderStrip();renderHero();renderAway();pub();
 }
 function alogHTML(){
  const L2=H?(MODE==='client'?CL:H.alog)||[]:[];
@@ -996,11 +1008,17 @@ function renderHero(){
   if(B.canR)a+=`<button class="ab r" data-a="r" id="rb"></button>`;
   a+=`<button class="ab c" data-a="c">${B.tc>0?(B.tc>=p.stack?'All-in ':'Call ')+fmt(Math.min(B.tc,p.stack)):'Check'}</button>`;
   a+=B.tc>0?'<button class="ab f" data-a="f">Fold</button>':'';
- }else if(p.folded)a='<div class="msg">フォールドしました</div>';
+ }else if(p.out)a='<div class="msg"><b>離席中</b><br>左下の「着席に戻る」で次のハンドから参加します。</div>';
+ else if(p.folded)a='<div class="msg">フォールドしました</div>';
  else if(p.allin)a='<div class="msg"><b>All-in</b>　結果を待っています…</div>';
  else a=`<div class="msg">待機中…</div><button class="ab c ghost${pre==='ca'?' on':''}" data-a="pre" data-p="ca">Check / Call</button><button class="ab f ghost${pre==='cf'?' on':''}" data-a="pre" data-p="cf">Check / Fold</button>`;
  $('#acts').innerHTML=a;updR();
 }
+let aseq=0;
+function renderAway(){const b=$('#awB'),p=ME>=0?S.players[ME]:null;b.hidden=!p||!S.started||hostGone;if(!p)return;const on=!!p.wantOut;b.classList.toggle('on',on);b.innerHTML=`<i></i>${on?(p.out?'離席中・着席に戻る':'次のハンドから離席'):'離席する'}`;b.setAttribute('aria-pressed',on)}
+$('#awB').onclick=()=>{const p=ME>=0?S.players[ME]:null;if(!p)return;const v=!p.wantOut;
+ if(MODE==='client'){aseq++;p.wantOut=v;NR&&NR.presence({away:v?1:0,aseq}).catch(()=>{});renderAway();if(v&&H&&!H.done&&H.turn===ME)doAct(H.curBet>p.bet?'f':'k');render();return}
+ p.wantOut=v;p.to=0;if(v&&H&&!H.done&&H.turn===ME){H.auto=1;act(ME,H.curBet>p.bet?'f':'k')}if(!v&&p.out&&MODE==='cpu'&&(!H||H.done)){}render()};
 function updR(){const b=$('#rb');if(!b||!H||ME<0)return;const p=S.players[ME];b.textContent=(RV>=p.bet+p.stack?'All-in ':(H.curBet?'Raise ':'Bet '))+fmt(RV)}
 
 $('#acts').addEventListener('click',e=>{
